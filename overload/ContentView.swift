@@ -1,61 +1,45 @@
-//
-//  ContentView.swift
-//  overload
-//
-//  Created by Shaurya Saklani on 4/1/26.
-//
-
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var authManager = AuthManager()
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+        if authManager.isSignedIn {
+            TabView {
+                Tab("Workout", systemImage: "figure.strengthtraining.traditional") {
+                    WorkoutTabView()
                 }
-                .onDelete(perform: deleteItems)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
+                Tab("History", systemImage: "clock.arrow.circlepath") {
+                    HistoryTabView()
                 }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
+                Tab("Exercises", systemImage: "dumbbell") {
+                    ExercisesTabView()
+                }
+                Tab("Settings", systemImage: "gearshape") {
+                    SettingsView(authManager: authManager)
                 }
             }
-        } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            .task {
+                let center = UNUserNotificationCenter.current()
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
             }
+        } else {
+            SignInView(authManager: authManager)
         }
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: [
+            Exercise.self,
+            Routine.self,
+            RoutineExercise.self,
+            Workout.self,
+            WorkoutExercise.self,
+            ExerciseSet.self,
+            PersonalRecord.self,
+        ], inMemory: true)
 }

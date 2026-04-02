@@ -1,10 +1,3 @@
-//
-//  overloadApp.swift
-//  overload
-//
-//  Created by Shaurya Saklani on 4/1/26.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -12,9 +5,19 @@ import SwiftData
 struct overloadApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            Exercise.self,
+            Routine.self,
+            RoutineExercise.self,
+            Workout.self,
+            WorkoutExercise.self,
+            ExerciseSet.self,
+            PersonalRecord.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            cloudKitDatabase: .automatic
+        )
 
         do {
             return try ModelContainer(for: schema, configurations: [modelConfiguration])
@@ -26,6 +29,10 @@ struct overloadApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .task {
+                    let context = sharedModelContainer.mainContext
+                    ExerciseLoader.importIfNeeded(context: context)
+                }
         }
         .modelContainer(sharedModelContainer)
     }
